@@ -114,12 +114,17 @@ func cmdAdd(args *skel.CmdArgs) error {
 	if alloc == nil {
 		// allocate IPs on an available interface
 		allocs, err := aws.DefaultClient.AllocateIPsFirstAvailableAtIndex(conf.IfaceIndex, conf.IPBatchSize)
-		if err == nil || len(allocs) > 0 {
+		if err == nil && len(allocs) > 0 {
 			alloc = allocs[0]
 		} else {
+			allocErr := err
 			// failed, so attempt to add an IP to a new interface
 			newIf, err := aws.DefaultClient.NewInterface(conf.SecGroupIds, conf.SubnetTags, conf.IPBatchSize)
 			if err != nil || len(newIf.IPv4s) < 1 {
+				if allocErr != nil {
+					return fmt.Errorf("unable to allocate an IP on an existing interface: %v; unable to create a new elastic network interface due to %v",
+						allocErr, err)
+				}
 				return fmt.Errorf("unable to create a new elastic network interface due to %v",
 					err)
 			}

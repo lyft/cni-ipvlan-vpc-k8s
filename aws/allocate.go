@@ -143,6 +143,9 @@ func (c *allocateClient) AllocateIPsFirstAvailableAtIndex(index int, batchSize i
 		}
 	}
 
+	if len(candidates) == 0 {
+		return nil, fmt.Errorf("Unable to allocate - existing interfaces have no remaining IPv4 capacity")
+	}
 	return nil, fmt.Errorf("Unable to allocate - no IPs available on any interfaces")
 }
 
